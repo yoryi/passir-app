@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+:root {
+  --passir-blue: #0075dc;
+  --passir-blue-dark: #00469e;
+  --passir-green: #00a000;
+  --passir-orange: #ff7f00;
+  --passir-ink: #0f172a;
+  --passir-muted: #64748b;
+  --background: #f4f8fc;
+  --foreground: #0f172a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --color-blue-50: #e7f3fc;
+  --color-blue-100: #cfe7f9;
+  --color-blue-200: #a3d0f4;
+  --color-blue-500: #1a86e0;
+  --color-blue-600: #0075dc;
+  --color-blue-700: #005bb0;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.passir-card {
+  background: white;
+  border: 1px solid #e8edf3;
+  border-radius: 1.15rem;
+}
+
+.passir-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  background: var(--passir-blue);
+  color: white;
+  font-weight: 600;
+  padding: 0.75rem 1.1rem;
+}
+
+.passir-btn:disabled {
+  opacity: 0.55;
+}
+
+.passir-input {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: white;
+}
+
+.passir-input-compact {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.75rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}

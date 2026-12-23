@@ -1,0 +1,434 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DIGITADOR
+  PSICOLOGO
+}
+
+enum LocationType {
+  INSTITUCION_EDUCATIVA
+  CONSULTORIO_COMUNITARIO
+  UNIDAD_MOVIL
+  PUNTO_TERRITORIAL
+}
+
+enum CoverageKind {
+  INSTITUCION
+  COMUNA_VEREDA
+}
+
+enum ZoneType {
+  RURAL
+  URBANA
+}
+
+enum RecordStatus {
+  ACTIVO
+  INACTIVO
+}
+
+enum BeneficiaryCategory {
+  NINO
+  MADRE_CABEZA
+  ADULTO_MAYOR
+}
+
+enum Gender {
+  FEMENINO
+  MASCULINO
+  OTRO
+}
+
+enum SurveyStatus {
+  DRAFT
+  COMPLETED
+  PENDING_SYNC
+  SYNCING
+  SYNCED
+  SYNC_ERROR
+}
+
+enum Classification {
+  EN_RIESGO
+  EN_PROCESO
+  EN_MEJORIA
+}
+
+enum ActivityStatus {
+  PROGRAMADA
+  REALIZADA
+  CANCELADA
+}
+
+enum QuestionType {
+  SINGLE
+  MULTIPLE
+  TEXT
+  NUMBER
+  SCALE
+}
+
+enum VersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignments     TerritoryAssignment[]
+  evaluations     Evaluation[]          @relation("DigitadorEvaluations")
+  activities      Activity[]            @relation("PsychologistActivities")
+  imports         ImportJob[]
+  auditLogs       AuditLog[]
+  syncLogs        SyncLog[]
+}
+
+model Institution {
+  id            String       @id @default(uuid())
+  name          String
+  department    String
+  municipality  String
+  vereda        String
+  neighborhood  String       @default("")
+  address       String       @default("")
+  kind          CoverageKind @default(INSTITUCION)
+  zone          ZoneType     @default(RURAL)
+  locationType  LocationType
+  status        RecordStatus @default(ACTIVO)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  beneficiaries Beneficiary[]
+  assignments   TerritoryAssignment[]
+  imports       ImportJob[]
+
+  @@index([municipality])
+  @@index([vereda])
+  @@index([kind])
+  @@index([zone])
+  @@index([locationType])
+  @@index([status])
+}
+
+model TerritoryAssignment {
+  id             String   @id @default(uuid())
+  userId         String
+  institutionId  String
+  createdAt      DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, institutionId])
+  @@index([institutionId])
+  @@index([userId])
+}
+
+model Beneficiary {
+  id                    String              @id @default(uuid())
+  documentType          String              @default("CC")
+  documentNumber        String
+  fullName              String
+  age                   Int
+  gender                Gender
+  category              BeneficiaryCategory
+  institutionId         String
+  educationalInstitution String?
+  municipality          String
+  vereda                String
+  status                RecordStatus        @default(ACTIVO)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  institution Institution  @relation(fields: [institutionId], references: [id])
+  evaluations Evaluation[]
+  activities  Activity[]
+
+  @@unique([documentNumber, category])
+  @@index([institutionId])
+  @@index([vereda])
+  @@index([municipality])
+  @@index([category])
+  @@index([fullName])
+}
+
+model Questionnaire {
+  id                 String              @id @default(uuid())
+  name               String
+  category           BeneficiaryCategory
+  evaluationType     String              @default("TAMIZAJE")
+  professionalProfile String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  versions QuestionnaireVersion[]
+  roles    QuestionnaireRole[]
+
+  @@index([category])
+}
+
+model QuestionnaireRole {
+  id               String @id @default(uuid())
+  questionnaireId  String
+  role             Role
+
+  questionnaire Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+
+  @@unique([questionnaireId, role])
+}
+
+model QuestionnaireVersion {
+  id               String        @id @default(uuid())
+  questionnaireId  String
+  version          Int
+  status           VersionStatus @default(DRAFT)
+  publishedAt      DateTime?
+  createdAt        DateTime      @default(now())
+
+  questionnaire Questionnaire                 @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  dimensions    Dimension[]
+  questions     Question[]
+  versionQuestions QuestionnaireVersionQuestion[]
+  rules         ClassificationRule[]
+  evaluations   Evaluation[]
+
+  @@unique([questionnaireId, version])
+  @@index([status])
+}
+
+model Dimension {
+  id                      String @id @default(uuid())
+  questionnaireVersionId  String
+  name                    String
+  order                   Int
+  description             String?
+
+  version   QuestionnaireVersion @relation(fields: [questionnaireVersionId], references: [id], onDelete: Cascade)
+  questions Question[]
+  results   DimensionResult[]
+  rules     ClassificationRule[]
+
+  @@index([questionnaireVersionId])
+}
+
+model Question {
+  id                      String       @id @default(uuid())
+  questionnaireVersionId  String
+  dimensionId             String
+  code                    String
+  text                    String
+  type                    QuestionType @default(SINGLE)
+  required                Boolean      @default(true)
+  order                   Int
+  active                  Boolean      @default(true)
+  helpText                String?
+
+  version   QuestionnaireVersion @relation(fields: [questionnaireVersionId], references: [id], onDelete: Cascade)
+  dimension Dimension            @relation(fields: [dimensionId], references: [id], onDelete: Cascade)
+  options   QuestionOption[]
+  versionLinks QuestionnaireVersionQuestion[]
+  answers   Answer[]
+
+  @@index([questionnaireVersionId])
+  @@index([dimensionId])
+  @@index([active])
+}
+
+model QuestionOption {
+  id         String @id @default(uuid())
+  questionId String
+  label      String
+  value      String
+  score      Int    @default(0)
+  order      Int
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model QuestionnaireVersionQuestion {
+  id                     String  @id @default(uuid())
+  questionnaireVersionId String
+  questionId             String
+  order                  Int
+  snapshot               Json
+
+  version  QuestionnaireVersion @relation(fields: [questionnaireVersionId], references: [id], onDelete: Cascade)
+  question Question             @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionnaireVersionId, questionId])
+}
+
+model ClassificationRule {
+  id                     String          @id @default(uuid())
+  questionnaireVersionId String
+  dimensionId            String?
+  minScore               Int
+  maxScore               Int
+  classification         Classification
+  label                  String?
+
+  version   QuestionnaireVersion @relation(fields: [questionnaireVersionId], references: [id], onDelete: Cascade)
+  dimension Dimension?           @relation(fields: [dimensionId], references: [id], onDelete: Cascade)
+
+  @@index([questionnaireVersionId])
+}
+
+model Evaluation {
+  id                      String         @id @default(uuid())
+  clientUuid              String         @unique
+  beneficiaryId           String
+  questionnaireVersionId  String
+  digitadorId             String
+  status                  SurveyStatus   @default(DRAFT)
+  classification          Classification?
+  totalScore              Int?
+  updateCount             Int            @default(0)
+  locked                  Boolean        @default(false)
+  submittedAt             DateTime?
+  syncedAt                DateTime?
+  lastError               String?
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  beneficiary Beneficiary          @relation(fields: [beneficiaryId], references: [id])
+  version     QuestionnaireVersion @relation(fields: [questionnaireVersionId], references: [id])
+  digitador   User                 @relation("DigitadorEvaluations", fields: [digitadorId], references: [id])
+  answers     Answer[]
+  dimensionResults DimensionResult[]
+  revisions   EvaluationRevision[]
+
+  @@index([beneficiaryId])
+  @@index([digitadorId])
+  @@index([status])
+  @@index([classification])
+  @@index([questionnaireVersionId])
+}
+
+model Answer {
+  id            String @id @default(uuid())
+  evaluationId  String
+  questionId    String
+  value         Json
+  score         Int    @default(0)
+
+  evaluation Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id])
+
+  @@unique([evaluationId, questionId])
+}
+
+model DimensionResult {
+  id              String          @id @default(uuid())
+  evaluationId    String
+  dimensionId     String
+  score           Int
+  classification  Classification?
+
+  evaluation Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  dimension  Dimension  @relation(fields: [dimensionId], references: [id])
+
+  @@unique([evaluationId, dimensionId])
+}
+
+model EvaluationRevision {
+  id              String   @id @default(uuid())
+  evaluationId    String
+  revisionNumber  Int
+  snapshot        Json
+  createdById     String
+  createdAt       DateTime @default(now())
+
+  evaluation Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+
+  @@index([evaluationId])
+}
+
+model Activity {
+  id              String         @id @default(uuid())
+  beneficiaryId   String
+  psychologistId  String
+  scheduledAt     DateTime
+  type            String
+  description     String
+  observations    String?
+  status          ActivityStatus @default(PROGRAMADA)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  beneficiary  Beneficiary @relation(fields: [beneficiaryId], references: [id])
+  psychologist User        @relation("PsychologistActivities", fields: [psychologistId], references: [id])
+
+  @@index([psychologistId])
+  @@index([beneficiaryId])
+  @@index([scheduledAt])
+  @@index([status])
+}
+
+model ImportJob {
+  id             String              @id @default(uuid())
+  institutionId  String
+  category       BeneficiaryCategory
+  fileName       String
+  totalRows      Int
+  importedRows   Int
+  duplicateRows  Int
+  errorRows      Int
+  errorReport    Json?
+  createdById    String
+  createdAt      DateTime            @default(now())
+
+  institution Institution @relation(fields: [institutionId], references: [id])
+  createdBy   User        @relation(fields: [createdById], references: [id])
+
+  @@index([institutionId])
+  @@index([createdAt])
+}
+
+model SyncLog {
+  id          String   @id @default(uuid())
+  userId      String
+  clientUuid  String
+  status      String
+  error       String?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([clientUuid])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String
+  entity     String
+  entityId   String?
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
