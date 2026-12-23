@@ -20,7 +20,8 @@ Abre [http://localhost:3000](http://localhost:3000).
 
 ## Cuentas de prueba
 
-Contraseña para todas: `Passir2026`
+La base inicia en cero: sin instituciones, población ni encuestas.
+Solo quedan los 3 perfiles. Contraseña para todas: `Passir2026`
 
 - `admin@passir.local`
 - `digitador@passir.local`

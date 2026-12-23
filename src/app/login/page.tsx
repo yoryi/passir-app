@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { APP_VERSION } from "@/lib/app-version";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,6 +45,7 @@ export default function LoginPage() {
             {loading ? "Ingresando..." : "Iniciar sesión"}
           </button>
         </form>
+        <p className="mt-4 text-center text-xs text-slate-400">v {APP_VERSION}</p>
       </div>
     </div>
   );
