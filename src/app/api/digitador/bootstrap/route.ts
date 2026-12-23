@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { getPublishedQuestionnaire } from "@/lib/questionnaires";
+import { getPublishedQuestionnaire, questionnaireForDigitador } from "@/lib/questionnaires";
 
 export async function GET() {
   const user = await requireUser(["DIGITADOR"]);
@@ -25,10 +25,15 @@ export async function GET() {
     orderBy: { fullName: "asc" },
   });
 
-  const questionnaires = {
+  const published = {
     NINO: await getPublishedQuestionnaire("NINO"),
     MADRE_CABEZA: await getPublishedQuestionnaire("MADRE_CABEZA"),
     ADULTO_MAYOR: await getPublishedQuestionnaire("ADULTO_MAYOR"),
+  };
+  const questionnaires = {
+    NINO: published.NINO ? questionnaireForDigitador(published.NINO) : null,
+    MADRE_CABEZA: published.MADRE_CABEZA ? questionnaireForDigitador(published.MADRE_CABEZA) : null,
+    ADULTO_MAYOR: published.ADULTO_MAYOR ? questionnaireForDigitador(published.ADULTO_MAYOR) : null,
   };
 
   return NextResponse.json({
@@ -53,7 +58,6 @@ export async function GET() {
             status: item.evaluations[0].status,
             locked: item.evaluations[0].locked,
             updateCount: item.evaluations[0].updateCount,
-            classification: item.evaluations[0].classification,
           }
         : null,
     })),

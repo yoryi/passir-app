@@ -30,6 +30,9 @@ export default function BeneficiaryDetailPage() {
     );
   }
   const latest = data.evaluations[0];
+  const redFlagHits = (latest?.answers || []).filter(
+    (answer: any) => answer.question?.isRedFlag && ["1", "SI", "SÍ", "TRUE"].includes(String(answer.value ?? "").trim().toUpperCase()),
+  );
 
   return (
     <div className="space-y-4">
@@ -44,6 +47,11 @@ export default function BeneficiaryDetailPage() {
             <h2 className="font-semibold">Resultado de evaluación</h2>
             <p>Puntaje: {latest.totalScore}</p>
             <p>Clasificación: {latest.classification ? CLASSIFICATION_LABELS[latest.classification as keyof typeof CLASSIFICATION_LABELS] : "Sin clasificar"}</p>
+            {redFlagHits.length > 0 && (
+              <p className="mt-2 text-sm font-medium text-red-700">
+                Bandera roja afirmativa: {redFlagHits.length} {redFlagHits.length === 1 ? "ítem" : "ítems"}. Clasifica en riesgo alto.
+              </p>
+            )}
             <p className="text-sm text-slate-500">Versión del cuestionario: {latest.version.version}</p>
           </div>
           <div className="passir-card p-5">
@@ -54,9 +62,16 @@ export default function BeneficiaryDetailPage() {
           </div>
           <div className="passir-card p-5">
             <h2 className="font-semibold">Preguntas y respuestas</h2>
-            {latest.answers.map((answer: any) => (
-              <p key={answer.id} className="text-sm">{answer.question.text}: {answer.question.options.find((option: any) => option.value === String(answer.value))?.label || String(answer.value)}</p>
-            ))}
+            {latest.answers.map((answer: any) => {
+              const label = answer.question.options.find((option: any) => option.value === String(answer.value))?.label || String(answer.value);
+              const flagged = answer.question.isRedFlag && ["1", "SI", "SÍ", "TRUE"].includes(String(answer.value ?? "").trim().toUpperCase());
+              return (
+                <p key={answer.id} className={`text-sm ${flagged ? "font-medium text-red-700" : ""}`}>
+                  {answer.question.isRedFlag ? "Bandera roja · " : ""}
+                  {answer.question.text}: {label}
+                </p>
+              );
+            })}
           </div>
         </>
       ) : (

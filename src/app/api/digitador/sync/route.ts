@@ -160,7 +160,6 @@ export async function POST(request: Request) {
         status: evaluation.status,
         updateCount: evaluation.updateCount,
         locked: evaluation.locked,
-        classification: evaluation.classification,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Error de sincronización";

@@ -43,21 +43,21 @@ const CLASSIFICATION_META: Record<
   { hint: string; color: string; bg: string; text: string; icon: typeof AlertTriangle }
 > = {
   EN_RIESGO: {
-    hint: "Estado crítico",
+    hint: "Riesgo alto",
     color: "#ef4444",
     bg: "bg-red-50",
     text: "text-red-700",
     icon: AlertTriangle,
   },
   EN_PROCESO: {
-    hint: "Acompañamiento activo",
+    hint: "Riesgo moderado",
     color: "#f59e0b",
     bg: "bg-amber-50",
     text: "text-amber-700",
     icon: Clock3,
   },
   EN_MEJORIA: {
-    hint: "Evolución favorable",
+    hint: "Riesgo bajo",
     color: "#10b981",
     bg: "bg-emerald-50",
     text: "text-emerald-700",
@@ -140,9 +140,9 @@ export default function PsychologistHomePage() {
   const children = summary.byCategory.find((item) => item.category === "NINO");
   const donutSlices = useMemo(
     () => [
-      { label: "En riesgo", value: summary.classifications.EN_RIESGO, color: CLASSIFICATION_META.EN_RIESGO.color },
-      { label: "En proceso", value: summary.classifications.EN_PROCESO, color: CLASSIFICATION_META.EN_PROCESO.color },
-      { label: "En mejoría", value: summary.classifications.EN_MEJORIA, color: CLASSIFICATION_META.EN_MEJORIA.color },
+      { label: "Riesgo alto", value: summary.classifications.EN_RIESGO, color: CLASSIFICATION_META.EN_RIESGO.color },
+      { label: "Riesgo moderado", value: summary.classifications.EN_PROCESO, color: CLASSIFICATION_META.EN_PROCESO.color },
+      { label: "Riesgo bajo", value: summary.classifications.EN_MEJORIA, color: CLASSIFICATION_META.EN_MEJORIA.color },
       { label: "Sin evaluación", value: summary.pending, color: "#94a3b8" },
     ],
     [summary],
@@ -212,27 +212,27 @@ export default function PsychologistHomePage() {
         <div className="passir-card p-5">
           <h2 className="mb-1 font-semibold">Niños por estado</h2>
           <p className="mb-4 text-sm text-slate-500">
-            {children.EN_RIESGO} en estado crítico, {children.EN_PROCESO} en proceso y {children.EN_MEJORIA} en mejoría.
+            {children.EN_RIESGO} en riesgo alto, {children.EN_PROCESO} en riesgo moderado y {children.EN_MEJORIA} en riesgo bajo.
           </p>
           <div className="mb-3 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-red-50 px-2 py-3">
               <p className="text-lg font-semibold text-red-700">{children.EN_RIESGO}</p>
-              <p className="text-[11px] text-red-600">Crítico</p>
+              <p className="text-[11px] text-red-600">Riesgo alto</p>
             </div>
             <div className="rounded-2xl bg-amber-50 px-2 py-3">
               <p className="text-lg font-semibold text-amber-700">{children.EN_PROCESO}</p>
-              <p className="text-[11px] text-amber-600">En proceso</p>
+              <p className="text-[11px] text-amber-600">Moderado</p>
             </div>
             <div className="rounded-2xl bg-emerald-50 px-2 py-3">
               <p className="text-lg font-semibold text-emerald-700">{children.EN_MEJORIA}</p>
-              <p className="text-[11px] text-emerald-600">En mejoría</p>
+              <p className="text-[11px] text-emerald-600">Riesgo bajo</p>
             </div>
           </div>
           <StackedBar
             segments={[
-              { label: "En riesgo", value: children.EN_RIESGO, color: CLASSIFICATION_META.EN_RIESGO.color },
-              { label: "En proceso", value: children.EN_PROCESO, color: CLASSIFICATION_META.EN_PROCESO.color },
-              { label: "En mejoría", value: children.EN_MEJORIA, color: CLASSIFICATION_META.EN_MEJORIA.color },
+              { label: "Riesgo alto", value: children.EN_RIESGO, color: CLASSIFICATION_META.EN_RIESGO.color },
+              { label: "Riesgo moderado", value: children.EN_PROCESO, color: CLASSIFICATION_META.EN_PROCESO.color },
+              { label: "Riesgo bajo", value: children.EN_MEJORIA, color: CLASSIFICATION_META.EN_MEJORIA.color },
               { label: "Sin evaluación", value: children.pending, color: "#94a3b8" },
             ]}
           />
@@ -252,14 +252,14 @@ export default function PsychologistHomePage() {
                 </div>
                 <StackedBar
                   segments={[
-                    { label: "En riesgo", value: item.EN_RIESGO, color: CLASSIFICATION_META.EN_RIESGO.color },
-                    { label: "En proceso", value: item.EN_PROCESO, color: CLASSIFICATION_META.EN_PROCESO.color },
-                    { label: "En mejoría", value: item.EN_MEJORIA, color: CLASSIFICATION_META.EN_MEJORIA.color },
+                    { label: "Riesgo alto", value: item.EN_RIESGO, color: CLASSIFICATION_META.EN_RIESGO.color },
+                    { label: "Riesgo moderado", value: item.EN_PROCESO, color: CLASSIFICATION_META.EN_PROCESO.color },
+                    { label: "Riesgo bajo", value: item.EN_MEJORIA, color: CLASSIFICATION_META.EN_MEJORIA.color },
                     { label: "Sin evaluación", value: item.pending, color: "#94a3b8" },
                   ]}
                 />
                 <p className="mt-1.5 text-xs text-slate-500">
-                  {item.EN_RIESGO} crítico · {item.EN_PROCESO} en proceso · {item.EN_MEJORIA} en mejoría · {item.pending} sin evaluación
+                  {item.EN_RIESGO} alto · {item.EN_PROCESO} moderado · {item.EN_MEJORIA} bajo · {item.pending} sin evaluación
                 </p>
               </div>
             ))}
@@ -283,9 +283,9 @@ export default function PsychologistHomePage() {
           onChange={(e) => updateFilter("classification", e.target.value)}
         >
           <option value="">Estado</option>
-          <option value="EN_RIESGO">En riesgo</option>
-          <option value="EN_PROCESO">En proceso</option>
-          <option value="EN_MEJORIA">En mejoría</option>
+          <option value="EN_RIESGO">Riesgo alto</option>
+          <option value="EN_PROCESO">Riesgo moderado</option>
+          <option value="EN_MEJORIA">Riesgo bajo</option>
           <option value="SIN_EVALUACION">Sin evaluación</option>
         </select>
         <input

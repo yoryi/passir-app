@@ -239,6 +239,7 @@ model Question {
   required                Boolean      @default(true)
   order                   Int
   active                  Boolean      @default(true)
+  isRedFlag               Boolean      @default(false)
   helpText                String?
 
   version   QuestionnaireVersion @relation(fields: [questionnaireVersionId], references: [id], onDelete: Cascade)

@@ -38,6 +38,9 @@ export default function SurveyPage() {
       setCategory(beneficiary.category);
       setInstitutionId(beneficiary.institutionId);
       const published = await getQuestionnaire(beneficiary.category);
+      if (!published?.questions?.length) {
+        setMessage("Este cuestionario todavía no tiene preguntas publicadas.");
+      }
       setQuestionnaire(published);
       const existing = await getEvaluationByBeneficiary(beneficiary.id);
       if (existing) {
@@ -110,6 +113,14 @@ export default function SurveyPage() {
       </div>
     );
   }
+  if (!questions.length) {
+    return (
+      <div className="space-y-3">
+        <BackButton href={backHref} />
+        <p>Este cuestionario todavía no tiene preguntas publicadas.</p>
+      </div>
+    );
+  }
   if (locked) {
     return (
       <div className="space-y-3">
@@ -133,6 +144,7 @@ export default function SurveyPage() {
 
       {current && (
         <div className="passir-card p-5">
+          {current.helpText && <p className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-slate-400">{current.helpText}</p>}
           <p className="text-lg font-semibold">{current.text}</p>
           <div className="mt-4 space-y-2">
             {current.options.map((option) => (
@@ -157,7 +169,17 @@ export default function SurveyPage() {
           Anterior
         </button>
         {index < questions.length - 1 ? (
-          <button className="passir-btn flex-1" onClick={() => setIndex((value) => value + 1)}>
+          <button
+            className="passir-btn flex-1"
+            onClick={() => {
+              if (current?.required && !answers[current.id]) {
+                setMessage("Responde esta pregunta para continuar.");
+                return;
+              }
+              setMessage("");
+              setIndex((value) => value + 1);
+            }}
+          >
             Siguiente
           </button>
         ) : (

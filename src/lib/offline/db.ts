@@ -18,7 +18,6 @@ export type LocalBeneficiary = {
     status: string;
     locked: boolean;
     updateCount: number;
-    classification: string | null;
   } | null;
 };
 
@@ -44,9 +43,10 @@ export type LocalQuestionnaire = {
     type: string;
     required: boolean;
     order: number;
+    helpText?: string | null;
     dimensionId: string;
     dimensionName: string;
-    options: { id: string; label: string; value: string; score: number }[];
+    options: { id: string; label: string; value: string; order?: number }[];
   }[];
 };
 

@@ -19,9 +19,9 @@ export const CATEGORY_TO_SLUG: Record<BeneficiaryCategory, string> = {
 };
 
 export const CLASSIFICATION_LABELS: Record<Classification, string> = {
-  EN_RIESGO: "En riesgo",
-  EN_PROCESO: "En proceso",
-  EN_MEJORIA: "En mejoría",
+  EN_RIESGO: "Riesgo alto",
+  EN_PROCESO: "Riesgo moderado",
+  EN_MEJORIA: "Riesgo bajo",
 };
 
 export const STATUS_LABELS: Record<SurveyStatus, string> = {

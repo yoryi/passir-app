@@ -1,13 +1,8 @@
-import { BeneficiaryCategory, PrismaClient, Role } from "@prisma/client";
+import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { ensureOfficialQuestionnaires } from "./official-questionnaires";
 
 const prisma = new PrismaClient();
-
-const QUESTIONNAIRES: { category: BeneficiaryCategory; name: string }[] = [
-  { category: "NINO", name: "Tamizaje de bienestar — Niños" },
-  { category: "MADRE_CABEZA", name: "Tamizaje de bienestar — Madres cabeza de hogar" },
-  { category: "ADULTO_MAYOR", name: "Tamizaje de bienestar — Adultos mayores" },
-];
 
 async function resetAll() {
   await prisma.answer.deleteMany();
@@ -37,7 +32,8 @@ async function main() {
   const userCount = await prisma.user.count();
 
   if (userCount > 0 && !reset) {
-    console.log("Seed omitido: la base ya tiene usuarios.");
+    await ensureOfficialQuestionnaires(prisma);
+    console.log("Seed: perfiles ya existen. Cuestionarios oficiales verificados.");
     return;
   }
 
@@ -57,18 +53,9 @@ async function main() {
     data: { email: "psicologo@passir.local", passwordHash, fullName: "Dr. Gómez", role: Role.PSICOLOGO },
   });
 
-  for (const item of QUESTIONNAIRES) {
-    await prisma.questionnaire.create({
-      data: {
-        name: item.name,
-        category: item.category,
-        evaluationType: "TAMIZAJE",
-        roles: { create: [{ role: "DIGITADOR" }, { role: "PSICOLOGO" }, { role: "ADMIN" }] },
-      },
-    });
-  }
+  await ensureOfficialQuestionnaires(prisma);
 
-  console.log("Seed listo: 3 perfiles y cuestionarios vacíos.");
+  console.log("Seed listo: 3 perfiles y cuestionarios oficiales.");
 }
 
 main()

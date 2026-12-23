@@ -8,7 +8,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { href: "/admin", label: "Territorio", icon: "territory" },
         { href: "/admin/usuarios", label: "Usuarios", icon: "users" },
         { href: "/admin/actividades", label: "Agenda", icon: "calendar" },
-        { href: "/admin/cuestionarios", label: "Cuestionarios", icon: "questionnaires" },
         { href: "/admin/reportes", label: "Reportes", icon: "reports" },
       ]}
     >

@@ -7,6 +7,11 @@ export type AnswerInput = {
 
 type QuestionWithOptions = Question & { options: QuestionOption[] };
 
+function isAffirmative(value: unknown) {
+  const text = String(value ?? "").trim().toUpperCase();
+  return text === "1" || text === "SI" || text === "SÍ" || text === "TRUE";
+}
+
 export function scoreAnswer(question: QuestionWithOptions, value: unknown): number {
   if (value == null || value === "") return 0;
   if (question.type === "MULTIPLE" && Array.isArray(value)) {
@@ -61,10 +66,16 @@ export function computeEvaluationScores(
     classification: classifyScore(score, rules, dimensionId),
   }));
 
-  const totalScore = dimensions.reduce((sum, item) => sum + item.score, 0);
-  const classification = classifyScore(totalScore, rules, null);
+  const redFlagHit = questions.some((question) => {
+    if (!question.active || !question.isRedFlag) return false;
+    return isAffirmative(byQuestion.get(question.id));
+  });
+  const totalScore = questions
+    .filter((question) => question.active && !question.isRedFlag)
+    .reduce((sum, question) => sum + scoreAnswer(question, byQuestion.get(question.id)), 0);
+  const classification = redFlagHit ? "EN_RIESGO" : classifyScore(totalScore, rules, null);
 
-  return { answerScores, dimensions, totalScore, classification };
+  return { answerScores, dimensions, totalScore, classification, redFlagHit };
 }
 
 export function missingRequired(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Check, X } from "lucide-react";
 import { readWorkspace, workspaceQuery, WORKSPACE_EVENT, type PsychologistWorkspace } from "@/lib/psicologo-workspace";
 
 type Activity = {
@@ -18,6 +19,12 @@ const STATUS_LABELS = {
   PROGRAMADA: "Programada",
   REALIZADA: "Realizada",
   CANCELADA: "Cancelada",
+};
+
+const STATUS_BADGE = {
+  PROGRAMADA: "bg-amber-50 text-amber-700",
+  REALIZADA: "bg-emerald-50 text-emerald-700",
+  CANCELADA: "bg-slate-100 text-slate-500",
 };
 
 function startOfDay(date: Date) {
@@ -41,6 +48,8 @@ export default function CalendarPage() {
   const [mounted, setMounted] = useState(false);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [workspace, setWorkspace] = useState<PsychologistWorkspace | null>(null);
+  const [pending, setPending] = useState<{ id: string; status: "REALIZADA" | "CANCELADA"; name: string } | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const today = new Date();
@@ -93,12 +102,16 @@ export default function CalendarPage() {
     load();
   }, [mounted, cursor, workspace, range.start.toISOString(), range.end.toISOString()]);
 
-  async function setStatus(id: string, status: string) {
+  async function confirmStatus() {
+    if (!pending) return;
+    setSaving(true);
     await fetch("/api/psicologo/activities", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id: pending.id, status: pending.status }),
     });
+    setPending(null);
+    setSaving(false);
     await load();
   }
 
@@ -257,15 +270,25 @@ export default function CalendarPage() {
                   {mounted ? new Date(item.scheduledAt).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }) : ""} · {item.type}
                 </p>
               </div>
-              <span className="badge bg-slate-100 text-slate-600">{STATUS_LABELS[item.status]}</span>
+              <span className={`badge ${STATUS_BADGE[item.status]}`}>{STATUS_LABELS[item.status]}</span>
             </div>
             {item.description && <p className="mt-2 text-sm text-slate-600">{item.description}</p>}
             {item.status === "PROGRAMADA" && (
-              <div className="mt-3 flex gap-3">
-                <button className="text-sm font-medium text-emerald-700" onClick={() => setStatus(item.id, "REALIZADA")}>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white shadow-[0_8px_18px_-12px_rgba(5,150,105,0.9)] transition hover:bg-emerald-700"
+                  onClick={() => setPending({ id: item.id, status: "REALIZADA", name: item.beneficiary.fullName })}
+                >
+                  <Check size={16} strokeWidth={2.25} />
                   Marcar realizada
                 </button>
-                <button className="text-sm font-medium text-red-700" onClick={() => setStatus(item.id, "CANCELADA")}>
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                  onClick={() => setPending({ id: item.id, status: "CANCELADA", name: item.beneficiary.fullName })}
+                >
+                  <X size={16} strokeWidth={2.25} />
                   Cancelar
                 </button>
               </div>
@@ -273,6 +296,41 @@ export default function CalendarPage() {
           </div>
         ))}
       </div>
+
+      {pending && (
+        <div className="fixed inset-0 z-40 grid place-items-center bg-slate-900/40 px-5">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+            <p className="text-lg font-semibold text-slate-900">
+              {pending.status === "REALIZADA" ? "¿Marcar como realizada?" : "¿Cancelar esta actividad?"}
+            </p>
+            <p className="mt-2 text-sm text-slate-500">
+              {pending.status === "REALIZADA"
+                ? `Vas a marcar el seguimiento de ${pending.name} como realizado.`
+                : `Vas a cancelar el seguimiento de ${pending.name}.`}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="rounded-full border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600"
+                onClick={() => setPending(null)}
+                disabled={saving}
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                className={`rounded-full px-3 py-2.5 text-sm font-semibold text-white ${
+                  pending.status === "REALIZADA" ? "bg-emerald-600" : "bg-slate-800"
+                }`}
+                onClick={confirmStatus}
+                disabled={saving}
+              >
+                {saving ? "Guardando..." : "Confirmar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
